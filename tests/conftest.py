@@ -1,21 +1,26 @@
-"""Test setup: keep configuration and cache out of the user's profile, and compile the catalogues.
-
-terrascope reads its config and creates its cache directory when the modules
-are imported, so the XDG locations must be set before any test imports them.
-"""
+"""Shared test setup: isolated user data, compiled catalogues, and offline fakes."""
 
 from __future__ import annotations
 
 import importlib.metadata
+import io
+import json
 import os
+import socket
+import tempfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
 
-_SANDBOX = Path(__file__).resolve().parents[1] / ".cache-test"
+
+# Set these before any Terrascope module is imported. Tests should not read or
+# write the user's configuration and cache, or depend on the machine's locale.
+_SANDBOX = Path(tempfile.mkdtemp(prefix="terrascope-tests-"))
 os.environ["XDG_CONFIG_HOME"] = str(_SANDBOX / "config")
 os.environ["XDG_CACHE_HOME"] = str(_SANDBOX / "cache")
-os.environ.setdefault("terrascope_OFFLINE", "1")
+os.environ["terrascope_OFFLINE"] = "1"
 os.environ.pop("terrascope_CONFIG", None)
 os.environ.pop("terrascope_LOCALE_DIR", None)
 
@@ -24,12 +29,11 @@ LOCALE = ROOT / "src" / "terrascope" / "locale"
 
 
 def _compile_catalogues() -> None:
-    """The .mo files are build output (not in git). Compile them when missing,
-    so a fresh checkout with Babel installed can run the tests."""
+    """Compile .mo build outputs when missing, so fresh checkouts can test."""
     try:
         from babel.messages.mofile import write_mo
         from babel.messages.pofile import read_po
-    except ImportError:  # Babel is a build dependency; tests need it for this
+    except ImportError:
         return
     for po in LOCALE.glob("*/LC_MESSAGES/terrascope.po"):
         mo = po.with_suffix(".mo")
@@ -44,7 +48,151 @@ def _compile_catalogues() -> None:
 _compile_catalogues()
 
 
-# ---- fake entry points ---------------------------------------------------------
+class _FakeResponse(io.BytesIO):
+    def __init__(self, body, url: str) -> None:
+        if not isinstance(body, (bytes, bytearray)):
+            body = json.dumps(body).encode("utf-8")
+        super().__init__(bytes(body))
+        self.url = url
+        self.status = 200
+        self.headers = {}
+
+    def getcode(self) -> int:
+        return self.status
+
+    def geturl(self) -> str:
+        return self.url
+
+
+class _NetworkGuard:
+    """Block unregistered HTTP requests and return canned responses on demand."""
+
+    def __init__(self) -> None:
+        self.responses: dict[str, object] = {}
+        self.calls: list[str] = []
+
+    def __call__(self, request, *args, **kwargs):
+        url = request.full_url if isinstance(request, urllib.request.Request) else str(request)
+        self.calls.append(url)
+        for prefix, response in self.responses.items():
+            if url.startswith(prefix):
+                if isinstance(response, BaseException):
+                    raise response
+                return _FakeResponse(response, url)
+        raise urllib.error.URLError("network disabled in tests")
+
+
+NETWORK = _NetworkGuard()
+urllib.request.urlopen = NETWORK
+
+
+def _no_sockets(self, *args, **kwargs):
+    raise OSError("network disabled in tests")
+
+
+socket.socket.connect = _no_sockets
+
+
+@pytest.fixture(autouse=True)
+def _reset_network():
+    NETWORK.responses.clear()
+    NETWORK.calls.clear()
+    yield
+    NETWORK.responses.clear()
+
+
+@pytest.fixture
+def fake_http():
+    """Register fake_http.responses[url_prefix] and inspect fake_http.calls."""
+    return NETWORK
+
+
+@pytest.fixture
+def cache_dir():
+    """The isolated cache directory resolved by Terrascope's config module."""
+    from terrascope.core import config
+
+    config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    return config.CACHE_DIR
+
+
+class FakeWindow:
+    """Minimal curses window that records drawn text in a character grid."""
+
+    def __init__(self, height: int = 40, width: int = 120) -> None:
+        self.height = height
+        self.width = width
+        self.keys: list[int] = []
+        self.erase()
+
+    def addnstr(self, y, x, text, n, attributes=0):
+        if not 0 <= y < self.height:
+            return
+        for offset, char in enumerate(str(text)[: max(0, n)]):
+            column = x + offset
+            if 0 <= column < self.width:
+                self.cells[y][column] = char
+                self.attrs[y][column] = attributes
+
+    def addstr(self, y, x, text, attributes=0):
+        self.addnstr(y, x, text, len(str(text)), attributes)
+
+    def erase(self):
+        self.cells = [[" "] * self.width for _ in range(self.height)]
+        self.attrs = [[0] * self.width for _ in range(self.height)]
+
+    clear = erase
+
+    def getmaxyx(self):
+        return self.height, self.width
+
+    def getch(self):
+        return self.keys.pop(0) if self.keys else -1
+
+    def refresh(self):
+        pass
+
+    def clearok(self, flag):
+        pass
+
+    def keypad(self, flag):
+        pass
+
+    def nodelay(self, flag):
+        pass
+
+    def lines(self) -> list[str]:
+        return ["".join(row) for row in self.cells]
+
+    def text(self) -> str:
+        return "\n".join(line.rstrip() for line in self.lines())
+
+
+@pytest.fixture
+def fake_window():
+    return FakeWindow()
+
+
+@pytest.fixture
+def colors():
+    from terrascope.core.ui import ColorManager
+
+    return ColorManager()
+
+
+@pytest.fixture
+def sample_places():
+    """Place records in the shape returned by mapdata.load_places()."""
+    return [
+        (139.75, 35.69, "Tokyo", True, 35_676_000, "Japan"),
+        (-73.98, 40.75, "New York", False, 19_040_000, "United States of America"),
+        (-46.63, -23.55, "São Paulo", False, 18_845_000, "Brazil"),
+        (126.998, 37.568, "Seoul", True, 9_796_000, "South Korea"),
+        (2.35, 48.86, "Paris", True, 9_904_000, "France"),
+        (-1.08, 53.96, "York", False, 153_717, "United Kingdom"),
+        (151.21, -33.87, "Sydney", False, 4_630_000, "Australia"),
+    ]
+
 
 class FakeDist:
     def __init__(self, name: str) -> None:
@@ -52,7 +200,7 @@ class FakeDist:
 
 
 class FakeEntryPoint:
-    """Stands in for importlib.metadata.EntryPoint: a name, a target and a distribution."""
+    """Small test stand-in for importlib.metadata.EntryPoint."""
 
     def __init__(self, name: str, target, dist: str = "terrascope-demo") -> None:
         self.name = name
@@ -67,14 +215,12 @@ class FakeEntryPoint:
 
 @pytest.fixture
 def fake_entry_point():
-    """The FakeEntryPoint class, for building entry points in a test."""
     return FakeEntryPoint
 
 
 @pytest.fixture
 def entry_points(monkeypatch):
-    """A table {group: [entry points]} served by a fake importlib.metadata.entry_points,
-    with the plugin state reset before and after each test."""
+    """Serve fake plugin entry points and reset the plugin registry."""
     from terrascope.core import plugins
 
     table: dict[str, list[FakeEntryPoint]] = {}

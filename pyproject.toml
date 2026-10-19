@@ -47,7 +47,7 @@ Issues = "https://github.com/a-shygun/terrascope/issues"
 terrascope = "terrascope.__main__:run"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "babel>=2.12"]
+dev = ["pytest>=8", "babel>=2.12", "pyte>=0.8.1"]
 
 [tool.hatch.build.hooks.custom]
 
@@ -61,4 +61,11 @@ include = [
     "/CHANGELOG.md",
     "/LICENSE",
     "/docs/RELEASING.md",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers"]
+markers = [
+    "e2e: drives the real terrascope executable in a pseudo-terminal (slower; POSIX only)",
 ]
