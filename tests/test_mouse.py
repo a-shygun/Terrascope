@@ -19,7 +19,9 @@ def test_press_release_and_wheel_keep_their_meaning():
     assert pointer_event_kind(curses.BUTTON1_PRESSED, False, True) == "press"
     assert pointer_event_kind(curses.BUTTON1_RELEASED, True, True) == "release"
     assert pointer_event_kind(curses.BUTTON4_PRESSED, False, True) == "scroll_up"
-    assert pointer_event_kind(curses.BUTTON5_PRESSED, False, True) == "scroll_down"
+    button5_pressed = getattr(curses, "BUTTON5_PRESSED", None)
+    if button5_pressed is not None:
+        assert pointer_event_kind(button5_pressed, False, True) == "scroll_down"
 
 
 def test_bstate_zero_is_motion_only_during_a_drag():
