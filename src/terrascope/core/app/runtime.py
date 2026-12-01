@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from terrascope.core.i18n import _
+
 from .shared import (
     DRAG_FRAME_DELAY_MS,
     Empty,
@@ -47,18 +49,16 @@ class RuntimeMixin:
             elif kind == "province_borders":
                 if error:
                     self.province_state = "failed"
-                    self.province_error = error
                     self.map_statuses.pop("BORDERS", None)
                     border_progress = next(
                         (item for item in download_progress() if item.filename == PROVINCE_FILE),
                         None,
                     )
                     if border_progress is None or border_progress.state != "failed":
-                        self.map_statuses["PROVINCE BORDERS"] = f"PROVINCE BORDERS FAILED: {concise_error_message(error, 80)}"
+                        self.map_statuses["PROVINCE BORDERS"] = f"{_('PROVINCE BORDERS')} {_('FAILED:')} {concise_error_message(error, 80)}"
                 elif self.province_choice == "yes":
                     self.world.set_prepared_provinces(data)
                     self.province_state = "ready"
-                    self.province_error = ""
                     self.map_statuses.pop("BORDERS", None)
                     self.provinces_visible = True
                     for layer in self.world.layers:
