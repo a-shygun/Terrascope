@@ -146,6 +146,7 @@ class _Stub(InputMixin):
         self.search_buffer = ""
         self.welcome_visible = False
         self.tz_dropdown_open = False
+        self.place_search_open = False
         self.panel_visible = True
 
     def cancel_input_mode(self) -> None:
