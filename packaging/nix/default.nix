@@ -6,6 +6,7 @@
   pillow,
   pyyaml,
   pyshp,
+  babel,
 }:
 buildPythonApplication (final: {
   pname = "terrascope";
@@ -14,7 +15,13 @@ buildPythonApplication (final: {
   src = ../..;
 
   build-system = [ hatchling ];
-  dependencies = [ numpy pillow pyyaml pyshp ];
+  dependencies = [
+    numpy
+    pillow
+    pyyaml
+    pyshp
+    babel
+  ];
   pythonImportsCheck = [ "terrascope" ];
 
   meta = {
