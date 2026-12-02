@@ -32,6 +32,11 @@ def pointer_event_kind(state: int, dragging: bool, pdcurses: bool) -> str | None
         return "scroll_up"
     if state & SCROLL_DOWN:
         return "scroll_down"
+    # Some curses implementations coalesce an SGR press/release pair into a
+    # single CLICKED event. It is still a complete click for tab and button
+    # handling, so treat it like a press.
+    if state & getattr(curses, "BUTTON1_CLICKED", 0):
+        return "press"
     if state & curses.BUTTON1_RELEASED:
         return "release"
     if state & curses.REPORT_MOUSE_POSITION:

@@ -74,6 +74,26 @@ def rgb_to_nearest_basic(rgb: tuple[int, int, int], bright: bool = False) -> int
     )
     return _nearest_by_distance(rgb, candidates)
 
+def xterm_slot_to_curses(slot: int) -> int:
+    """Translate xterm's base colours to the order used by the active curses."""
+    if slot >= 16:
+        return slot
+    terminal_order = (
+        getattr(curses, "COLOR_BLACK", 0),
+        getattr(curses, "COLOR_RED", 1),
+        getattr(curses, "COLOR_GREEN", 2),
+        getattr(curses, "COLOR_YELLOW", 3),
+        getattr(curses, "COLOR_BLUE", 4),
+        getattr(curses, "COLOR_MAGENTA", 5),
+        getattr(curses, "COLOR_CYAN", 6),
+        getattr(curses, "COLOR_WHITE", 7),
+    )
+    if slot < 8:
+        return terminal_order[slot]
+    if slot == 8:
+        return 8
+    return 8 + terminal_order[slot - 8]
+
 def osc_palette_reset_works(platform: str = sys.platform, environ=os.environ) -> bool:
     """OSC 104 (reset palette) is written everywhere except the classic Windows
     console, which has no escape-sequence parser and would print it. Windows
@@ -142,10 +162,11 @@ class ColorManager:
         global ACTIVE
         ACTIVE = self
         wanted = bool(TERMINAL_CONFIG.get("redefine_palette", True))
+        color_count = getattr(curses, "COLORS", 8)
         self.supports_exact_color = (
-            wanted and curses.can_change_color() and curses.COLORS > self.FIRST_FREE_SLOT
+            wanted and curses.can_change_color() and color_count > self.FIRST_FREE_SLOT
         )
-        limit = min(curses.COLOR_PAIRS, pair_id_limit(curses.A_COLOR))
+        limit = min(getattr(curses, "COLOR_PAIRS", 256), pair_id_limit(curses.A_COLOR))
         configured = TERMINAL_CONFIG.get("max_color_pairs")
         if configured:
             limit = min(limit, int(configured) + 1)
@@ -287,7 +308,8 @@ class ColorManager:
         return self._pair_by_hex.get(best_key, 0) if best_key is not None else 0
 
     def _resolve_color_slot(self, rgb: tuple[int, int, int]) -> int:
-        if self.supports_exact_color and self._next_color_slot < curses.COLORS:
+        color_count = getattr(curses, "COLORS", 8)
+        if self.supports_exact_color and self._next_color_slot < color_count:
             slot = self._next_color_slot
             red, green, blue = rgb
             try:
@@ -302,6 +324,11 @@ class ColorManager:
                 return slot
             except curses.error:
                 pass
-        if curses.COLORS >= 256:
-            return rgb_to_nearest_xterm_256(rgb, self._redefined)
-        return rgb_to_nearest_basic(rgb, bright=curses.COLORS >= 16)
+        if color_count >= 256:
+            nearest = rgb_to_nearest_xterm_256(rgb, self._redefined)
+            return xterm_slot_to_curses(nearest)
+        # xterm's base palette numbers red before blue; PDCurses exposes the
+        # named basic colours in the Win32 console order (blue before green
+        # and red). Convert palette indices to the active curses implementation.
+        nearest = rgb_to_nearest_basic(rgb, bright=color_count >= 16)
+        return xterm_slot_to_curses(nearest)

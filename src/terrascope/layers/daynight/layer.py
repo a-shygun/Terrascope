@@ -105,6 +105,7 @@ class DayNightLayer(Layer):
     def __init__(self) -> None:
         super().__init__()
         self._last_update = time.monotonic()
+        self._force_update = False
         look = str(NIGHT_CONFIG.get("look", "fill")).lower()
         self.look = look if look in LOOKS else LOOKS[0]
         # Centre of the last view built; the info box reports the sun here.
@@ -120,7 +121,7 @@ class DayNightLayer(Layer):
 
     def set_slider(self, index: int) -> None:
         self._time_offset_hours = max(-24, min(24, int(index) - 24))
-        self._last_update = 0.0
+        self._force_update = True
         self.dirty = True
 
     def _display_time(self) -> datetime:
@@ -130,8 +131,9 @@ class DayNightLayer(Layer):
         if not self.enabled:
             return
         now = time.monotonic()
-        if now - self._last_update >= UPDATE_SECONDS:
+        if self._force_update or now - self._last_update >= UPDATE_SECONDS:
             self._last_update = now
+            self._force_update = False
             self.dirty = True
 
     def render_with_land(
@@ -141,6 +143,7 @@ class DayNightLayer(Layer):
         country_image: Image.Image,
     ) -> LayerRender:
         self.dirty = False
+        self._force_update = False
         self._remember_view(view)
         result = self._build(view, land_mask, country_image)
         self.last_markers = result.markers

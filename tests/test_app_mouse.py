@@ -63,6 +63,14 @@ def lon_lat_under(app, col: int, row: int) -> tuple[float, float]:
             marks=pytest.mark.skipif(not SCROLL_DOWN, reason="this curses build has no BUTTON5_PRESSED"),
         ),
         (curses.BUTTON1_RELEASED, "release"),
+        pytest.param(
+            getattr(curses, "BUTTON1_CLICKED", 0),
+            "press",
+            marks=pytest.mark.skipif(
+                not getattr(curses, "BUTTON1_CLICKED", 0),
+                reason="this curses build has no BUTTON1_CLICKED event",
+            ),
+        ),
         (curses.REPORT_MOUSE_POSITION, "motion"),
         (curses.BUTTON1_PRESSED, "press"),
         (curses.BUTTON1_PRESSED | curses.REPORT_MOUSE_POSITION, "motion"),

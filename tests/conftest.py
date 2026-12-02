@@ -86,6 +86,19 @@ NETWORK = _NetworkGuard()
 urllib.request.urlopen = NETWORK
 
 
+@pytest.fixture(autouse=True)
+def _reset_active_color_manager():
+    """Do not let a fake ColorManager.setup() leak into later UI tests."""
+    try:
+        from terrascope.core.ui import colors
+    except ImportError:
+        yield
+        return
+    colors.ACTIVE = None
+    yield
+    colors.ACTIVE = None
+
+
 def _no_sockets(self, *args, **kwargs):
     raise OSError("network disabled in tests")
 

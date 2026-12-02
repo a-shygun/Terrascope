@@ -251,7 +251,7 @@ def test_without_exact_colour_the_nearest_xterm_colour_is_used(monkeypatch):
     monkeypatch.setattr(colors_mod, "curses", fake)
     manager = _manager(fake, monkeypatch)
     manager.get_pair("#fe0101")
-    assert fake.pairs[1] == (9, -1)  # -1 = the terminal's default background
+    assert fake.pairs[1] == (colors_mod.xterm_slot_to_curses(9), -1)  # default background
     assert fake.palette == {}
 
 
@@ -263,11 +263,33 @@ def test_eight_colour_terminals_get_the_nearest_basic_colour(monkeypatch):
     assert fake.pairs[1] == (curses.COLOR_GREEN, curses.COLOR_BLUE)
 
 
+def test_basic_colour_slots_follow_the_curses_platform_order(monkeypatch):
+    fake = FakeCurses(colors=8, can_change=False)
+    # PDCurses names its base slots in Windows console order rather than the
+    # xterm order used by the RGB palette helpers.
+    fake.COLOR_BLUE, fake.COLOR_GREEN, fake.COLOR_RED = 1, 2, 4
+    fake.COLOR_CYAN, fake.COLOR_MAGENTA, fake.COLOR_YELLOW = 3, 5, 6
+    monkeypatch.setattr(colors_mod, "curses", fake)
+    manager = _manager(fake, monkeypatch)
+    manager.get_pair("#10e020", "#0000f0")
+    assert fake.pairs[1] == (fake.COLOR_GREEN, fake.COLOR_BLUE)
+
+
+def test_256_colour_terminals_translate_the_base_palette_order(monkeypatch):
+    fake = FakeCurses(colors=256, can_change=False)
+    fake.COLOR_BLUE, fake.COLOR_GREEN, fake.COLOR_RED = 1, 2, 4
+    fake.COLOR_CYAN, fake.COLOR_MAGENTA, fake.COLOR_YELLOW = 3, 5, 6
+    monkeypatch.setattr(colors_mod, "curses", fake)
+    manager = _manager(fake, monkeypatch)
+    manager.get_pair("#fe0101")
+    assert fake.pairs[1] == (12, -1)  # PDCurses bright red, default background
+
+
 def test_a_read_only_palette_falls_back_to_nearest_colours(fake_curses, monkeypatch):
     fake_curses.init_color_fails = True
     manager = _manager(fake_curses, monkeypatch)
     manager.get_pair("#ff0000")
-    assert fake_curses.pairs[1] == (9, -1)
+    assert fake_curses.pairs[1] == (colors_mod.xterm_slot_to_curses(9), -1)
     assert manager._redefined == set()
     assert manager._next_color_slot == ColorManager.FIRST_FREE_SLOT
 
