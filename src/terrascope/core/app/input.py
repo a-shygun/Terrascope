@@ -276,7 +276,10 @@ class InputMixin:
                 self.handle_place_key(key)
             return
         if self.mode != "normal":
-            self.handle_text_input(key)
+            if key == curses.KEY_MOUSE:
+                self.handle_mouse()
+            else:
+                self.handle_text_input(key)
             return
         if key in KEYS["quit"]:
             self.running = False

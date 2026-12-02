@@ -576,6 +576,16 @@ def test_normal_mode_routes_mouse_events_to_the_mouse_handler(make_app):
     assert calls == ["mouse"]
 
 
+def test_text_mode_routes_mouse_events_to_the_mouse_handler(make_app):
+    app = planes_app(make_app)
+    app.enter_search_mode()
+    calls = []
+    app.handle_mouse = lambda: calls.append("mouse")
+    press(app, curses.KEY_MOUSE)
+    assert calls == ["mouse"]
+    assert app.mode == "search"
+
+
 # ---- slider keys ------------------------------------------------------------------
 
 
