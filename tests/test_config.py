@@ -233,8 +233,6 @@ def test_panel_orientation_may_be_left_out(candidate):
         ("layers.weather.cities.forecast_days_ahead", -1, "forecast_days_ahead must be between 0 and 15"),
         ("layers.weather.radar.mode", "infrared", "layers.weather.radar.mode must be radar or satellite"),
         ("layers.night.look", "stripes", "layers.night.look must be tint or fill"),
-        ("tabs.start_tab", 4, "tabs.start_tab is outside the configured tab list"),
-        ("tabs.start_tab", -1, "tabs.start_tab is outside the configured tab list"),
     ],
 )
 def test_invalid_values_are_rejected(candidate, path, value, message):
@@ -243,17 +241,21 @@ def test_invalid_values_are_rejected(candidate, path, value, message):
         config.validate_config(candidate)
 
 
-def test_start_tab_is_checked_against_a_shortened_tab_list(candidate):
+@pytest.mark.parametrize("start", [4, -1])
+def test_invalid_start_tabs_are_rejected(start, monkeypatch):
+    monkeypatch.setitem(config.CFG["tabs"], "start_tab", start)
+    with pytest.raises(ConfigError, match="tabs.start_tab is outside"):
+        config.check_start_tab()
+
+
+def test_start_tab_is_checked_against_a_shortened_tab_list(candidate, monkeypatch):
     candidate["tabs"]["items"] = candidate["tabs"]["items"][:2]
     candidate["tabs"]["start_tab"] = 2
+    monkeypatch.setitem(config.CFG, "tabs", candidate["tabs"])
     with pytest.raises(ConfigError, match="tabs.start_tab is outside"):
-        config.validate_config(candidate)
+        config.check_start_tab()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: settings whose YAML default is an int (map.zoom.min/max, timeouts, ...) reject floats",
-)
 def test_fractional_zoom_is_accepted(candidate):
     candidate["map"]["zoom"]["min"] = 1.5
     config.validate_config(candidate)

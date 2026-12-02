@@ -59,10 +59,10 @@ def no_stray_loader_threads():
             thread.join(timeout=5)
 
 
-def ready_layer(countries=(), capitals=(), cities=()) -> BaseMapLayer:
+def ready_layer(countries=(), capitals=(), cities=(), places=()) -> BaseMapLayer:
     """A layer whose places arrived through the real pending-slot hand-off."""
     layer = BaseMapLayer()
-    layer._pending = (list(countries), list(capitals), list(cities))
+    layer._pending = (list(countries), list(capitals), list(cities), list(places))
     layer.tick()
     assert layer._state == "ready"
     return layer
@@ -166,12 +166,13 @@ def test_map_key_single_city_band_is_just_city(monkeypatch):
 
 
 def test_prepare_places_sorts_by_importance(sample_places):
-    countries, capitals, cities = BaseMapLayer._prepare_places(SAMPLE_COUNTRY_LABELS, sample_places)
+    countries, capitals, cities, places = BaseMapLayer._prepare_places(SAMPLE_COUNTRY_LABELS, sample_places)
     assert [code for *_, code, _full in countries] == ["USA", "JPN", "FRA"]  # biggest label first
     assert countries[0] == (-98.0, 39.0, "USA", "United States of America")
     assert [name for *_, name in capitals] == ["Tokyo", "Paris", "Seoul"]  # by population
     assert [name for _, _, name, _ in cities] == ["New York", "São Paulo", "Sydney", "York"]
     assert cities[-1] == (-1.08, 53.96, "York", 153_717)
+    assert [place[2] for place in places] == ["Tokyo", "New York", "São Paulo", "Paris", "Seoul", "Sydney", "York"]
 
 
 # ---- which labels are candidates at which zoom ----------------------------------------------
@@ -449,7 +450,7 @@ def test_detailed_places_replace_the_current_set_on_tick(sample_places):
     layer.set_prepared_detail(detail)
     assert layer.dirty
     layer.tick()
-    assert (layer._countries, layer._capitals, layer._cities) == detail
+    assert (layer._countries, layer._capitals, layer._cities, layer._places) == detail
     assert layer._pending_detail is None
     assert layer._state == "ready"
 

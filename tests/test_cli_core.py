@@ -52,10 +52,16 @@ def restore_config():
 
 
 def apply(*argv: str) -> argparse.Namespace:
-    """Parse argv and fold it into config.CFG, as run() does."""
+    """Apply CLI settings, then validate the final built-in/plugin start tab."""
     parser = cli.build_parser()
     args = parser.parse_args(list(argv))
     cli.apply_settings(args, parser)
+    if args.tab is not None:
+        config.set_path("tabs.start_tab", cli._resolve_tab(parser, args.tab))
+    try:
+        config.check_start_tab()
+    except config.ConfigError as error:
+        parser.error(str(error))
     return args
 
 
@@ -160,12 +166,6 @@ def test_option_flags_and_destinations_are_unique():
     assert len(dests) == len(set(dests))
 
 
-_FLOAT_FLAGS_WITH_INT_DEFAULTS = {
-    "--download-timeout", "--zoom-min", "--zoom-max", "--province-zoom",
-    "--flights-timeout", "--radar-history-minutes", "--quake-dim-hours", "--night-update",
-}
-
-
 def _default_as_text(opt: cli.Opt) -> str:
     value = config.get_path(opt.path)
     return ",".join(str(item) for item in value) if isinstance(value, list) else str(value)
@@ -173,19 +173,8 @@ def _default_as_text(opt: cli.Opt) -> str:
 
 @pytest.mark.parametrize(
     "opt",
-    [
-        pytest.param(
-            opt,
-            id=opt.flags[0],
-            marks=[pytest.mark.xfail(
-                strict=True,
-                reason="BUG: flag parses to float but its YAML default is an int, so validation "
-                       "rejects every value (config._check_types)",
-            )] if opt.flags[0] in _FLOAT_FLAGS_WITH_INT_DEFAULTS else [],
-        )
-        for opt in cli.OPTIONS
-        if opt.kind != "bool" and config.get_path(opt.path) is not None
-    ],
+    [opt for opt in cli.OPTIONS if opt.kind != "bool" and config.get_path(opt.path) is not None],
+    ids=lambda opt: opt.flags[0],
 )
 def test_every_value_flag_accepts_its_own_default(opt):
     text = _default_as_text(opt)
@@ -350,8 +339,8 @@ def test_set_takes_yaml_values(item, path, expected):
         ("ui.panel_orientation=diagonal", "ui.panel_orientation must be horizontal or vertical"),
         ("app.min_terminal_width=true", "app.min_terminal_width: expected an integer"),
         ("map=1", "map: expected a mapping"),
-        ("tabs.start_tab=9", "tabs.start_tab must be 0-3, got 9"),
-        ("tabs.start_tab=first", "tabs.start_tab must be 0-3, got 'first'"),
+        ("tabs.start_tab=9", "tabs.start_tab is outside the configured tab list"),
+        ("tabs.start_tab=first", "tabs.start_tab: expected an integer"),
     ],
 )
 def test_bad_set_values_are_usage_errors(capsys, item, message):
@@ -475,10 +464,10 @@ def test_list_layers_shows_state_and_toggle_keys(monkeypatch, capsys):
     run_cli(monkeypatch, "--list-layers", "-d", "flights")
     rows = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
     assert rows == [
-        ["basemap", "on", "-"],
-        ["night", "off", "N"],
-        ["flights", "off", "P"],
-        ["weather", "on", "-"],
+        ["basemap", "on", "-", "built-in"],
+        ["night", "off", "N", "built-in"],
+        ["flights", "off", "P", "built-in"],
+        ["weather", "on", "-", "built-in"],
     ]
 
 
@@ -501,7 +490,7 @@ def test_list_tabs_marks_the_start_tab(monkeypatch, capsys):
         ["*3", "weather", "basemap,weather"],
         [" 4", "planes", "basemap,flights"],
     ]
-    assert lines[3].endswith("live aircraft")
+    assert lines[3].split("\t")[3:] == ["live aircraft", "built-in"]
 
 
 def test_list_keys_shows_configured_and_fixed_keys(monkeypatch, capsys):

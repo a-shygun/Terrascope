@@ -483,7 +483,6 @@ def test_province_download_worker_failure_reports_it(make_app, monkeypatch):
     make_app.threads[0].run()
     app._collect_map_data()
     assert app.province_state == "failed"
-    assert app.province_error == "network disabled"
     assert app.map_statuses["PROVINCE BORDERS"] == "PROVINCE BORDERS FAILED: network disabled"
     assert "BORDERS" not in app.map_statuses
     assert "PROVINCE BORDERS FAILED: network disabled [R] [X]" in drawn(app)
@@ -703,7 +702,10 @@ def loop_app(make_app, monkeypatch):
         for hook in list(clock.hooks):
             hook(clock)
 
-    monkeypatch.setattr(runtime, "time", SimpleNamespace(monotonic=lambda: clock.now))
+    def sleep(seconds):
+        napms(round(seconds * 1000))
+
+    monkeypatch.setattr(runtime, "time", SimpleNamespace(monotonic=lambda: clock.now, sleep=sleep))
     monkeypatch.setattr(runtime.curses, "napms", napms)
     ticks = []
     for item in app.world.layers:

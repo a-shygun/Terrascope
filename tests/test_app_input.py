@@ -239,6 +239,10 @@ def test_search_and_filter_keys_do_not_capture_input_off_the_planes_tab(make_app
     app = make_app(tab=tab, province_choice="no")
     press(app, key)
     assert app.mode == "normal"
+    if key == "/":
+        assert app.place_search_open  # search is a visible modal on these tabs
+        press(app, "\x1b")
+        assert not app.place_search_open
     press(app, "4")  # typing goes on working: a tab key still switches tabs
     assert app.active_tab == TAB_INDEX["planes"]
 

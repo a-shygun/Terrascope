@@ -282,7 +282,7 @@ def test_slot_exhaustion_falls_back_to_nearest_colours(monkeypatch):
     manager.get_pair("#123456")  # takes the only free slot
     manager.get_pair("#ffffff")  # nothing left: nearest basic colour
     assert fake.pairs[1][0] == ColorManager.FIRST_FREE_SLOT
-    assert fake.pairs[2][0] == colors_mod.rgb_to_nearest_basic((255, 255, 255))
+    assert fake.pairs[2][0] == colors_mod.rgb_to_nearest_basic((255, 255, 255), bright=True)
 
 
 def test_unsupported_default_background_falls_back_to_black(fake_curses, monkeypatch):
@@ -350,11 +350,12 @@ class _Stdout(io.StringIO):
 def test_restore_resets_a_redefined_palette_only_on_a_terminal(fake_curses, monkeypatch, tty):
     stdout = _Stdout(tty)
     monkeypatch.setattr(colors_mod, "sys", type("FakeSys", (), {"stdout": stdout}))
+    monkeypatch.setattr(colors_mod, "osc_palette_reset_works", lambda: True)
     manager = _manager(fake_curses, monkeypatch)
     manager.get_pair("#ff0000")
     manager.restore()
     assert stdout.getvalue() == ("\033]104\007" if tty else "")
-    assert (manager._redefined == set()) is tty
+    assert manager._redefined == set()
 
 
 def test_restore_does_nothing_when_the_palette_was_never_touched(monkeypatch):

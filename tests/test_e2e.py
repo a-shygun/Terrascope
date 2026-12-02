@@ -230,14 +230,15 @@ def test_slash_on_the_planes_tab_opens_the_search_prompt(terminal):
 
 
 @pytest.mark.parametrize("start, then", [("1", "2"), ("2", "3"), ("3", "1")])
-def test_slash_off_the_planes_tab_does_not_capture_input(terminal, start, then):
-    """Issue #3: "/" used to switch to a search prompt that is only drawn on the
-    Planes tab, so every key after it vanished into an invisible modal."""
+def test_slash_off_the_planes_tab_opens_visible_place_search(terminal, start, then):
+    """Place search is a visible modal on tabs without the Planes search box."""
     session = dismissed(terminal())
     session.send(start)
     session.wait_for_tab(TABS[int(start) - 1])
     session.send("/")
-    session.send("o")
+    session.wait_for_text("SEARCH PLACES")
+    session.send(ESC)
+    session.wait_for_gone("SEARCH PLACES")
     session.send(then)
     session.wait_for_tab(TABS[int(then) - 1])
     assert "Enter apply" not in session.text()
@@ -251,12 +252,7 @@ def test_clicking_a_tab_selects_it(terminal):
     session.wait_for_tab("4 PLANES")
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: clicking a tab while the plane search prompt is open leaves the hidden "
-    "search mode capturing every key (issue #3, reached with the mouse)",
-)
-def test_clicking_a_tab_while_searching_does_not_capture_input(terminal):
+def test_clicking_a_tab_closes_the_plane_search_prompt(terminal):
     session = dismissed(terminal())
     session.send("4")
     session.wait_for_tab("4 PLANES")

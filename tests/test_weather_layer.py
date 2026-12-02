@@ -871,10 +871,6 @@ def test_radar_tick_is_static_by_default(layer, monkeypatch):
     assert layer._radar_index == 0
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: layer.py:482 uses FRAME_SECONDS / FRAME_HOLD_LAST_SECONDS without importing them (NameError when animate: true)",
-)
 def test_radar_tick_animates_through_loaded_frames(layer, monkeypatch):
     monkeypatch.setattr(layer_mod, "RADAR_ENABLED", True)
     monkeypatch.setattr(layer_mod, "FETCH_NEW_DATA_FROM_API", True)

@@ -303,11 +303,6 @@ def test_clicking_a_tab_selects_it(make_app, index):
     assert app.active_tab == index
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: select_tab keeps self.mode, so clicking a tab while the plane search / filter "
-    "prompt is open leaves a hidden text mode capturing every key (issue #3 via the mouse)",
-)
 @pytest.mark.parametrize("key", ["/", "o"])
 def test_clicking_a_tab_while_a_planes_prompt_is_open_releases_the_keyboard(make_app, key):
     app = make_app(tab="planes")
@@ -392,11 +387,6 @@ def test_panel_button_toggles_the_panel(make_app):
     assert app.panel_visible is True
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: hiding the panel while the plane search / filter prompt is open leaves a "
-    "hidden text mode capturing every key (issue #3 via the panel button; fixed by PR #22)",
-)
 @pytest.mark.parametrize("key", ["/", "o"])
 def test_hiding_the_panel_while_a_planes_prompt_is_open_releases_the_keyboard(make_app, key):
     app = make_app(tab="planes")
@@ -673,10 +663,11 @@ def test_status_line_buttons(make_app, action, check):
 
 def test_dismissing_a_province_failure_clears_its_error(make_app):
     app = make_app()
-    app.province_error = "boom"
-    app._status_hits = [(8, 20, 23, "PROVINCE BORDERS FAILED: boom", "dismiss")]
+    message = "PROVINCE BORDERS FAILED: boom"
+    app.map_statuses["PROVINCE BORDERS"] = message
+    app._status_hits = [(8, 20, 23, message, "dismiss")]
     app._mouse_event("press", 20, 8)
-    assert app.province_error == ""
+    assert message in app.dismissed_statuses
 
 
 @pytest.mark.parametrize("enabled, choice", [(True, "yes"), (False, "no")])
