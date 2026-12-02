@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Fix `--offline` with nothing cached leaving the first-run card on QUEUED at 0%: the map file is now marked unavailable and the card shows "OFFLINE, NO CACHE".
+- Fix `--help` ignoring `app.language` in a `--config` file: the help now uses the language that file sets, after `--lang` and before the environment.
+- Fix a layer switched off with `--disable-layer` still making requests at startup: `--disable-layer flights` fetched the OpenSky feed once anyway, using up its quota and showing HTTP 429 on the screen.
+- Fix place labels being cut by the map's status lines and by the layer legend (e.g. "... [X]eira" left from "Limeira"): a label that touches either is left out whole. Status lines stop above the credits at the map's bottom-left; the ones that do not fit are summed up as "+N".
+- Fix Ctrl+C ending the app with a traceback (and, in the standalone build, "Failed to execute script"): the terminal is restored and the process ends as the platform expects (SIGINT on POSIX, STATUS_CONTROL_C_EXIT on Windows). Ctrl+C read as a key (PDCurses on Windows) quits the same way.
+- Fix the side panel's info box staying three rows high when it shows another layer's selection (a warning, a plugin layer's region) while the weather layer owns the panel: the box is sized from the selected layer's rows. `panel_layout_for` may take `info_rows=`; one without it still works.
+- Reuse the screen layout until the screen size, the panel or the flights search row changes, instead of recomputing it on every pointer event.
+
 ## 1.1.0 — 2026-12-02
 
 - Add interactive place search on the Map, Time, and Weather tabs; selecting a place recentres the map, and Weather shows its forecast.

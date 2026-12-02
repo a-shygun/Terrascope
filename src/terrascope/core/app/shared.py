@@ -32,6 +32,8 @@ from terrascope.core.ui import (
     draw_welcome_modal,
     draw_map_box,
     draw_map_overlay_text,
+    attribution_top_row,
+    map_area_origin,
     dropdown_rect,
     info_arrow_positions,
     panel_button_slot,
@@ -119,6 +121,7 @@ _TIMEZONE_KEY_SPEC = _KEY_CONFIG.get("timezone", "z")
 KEYS = {
     "quit": _chars(_KEY_CONFIG["quit"]),
     "redraw": {12},
+    "interrupt": {3},  # Ctrl+C when the terminal delivers it as a character, not SIGINT
     "clear": {27},
     "toggle_panel": _chars(_KEY_CONFIG["toggle_panel"]),
     "search": _chars(_KEY_CONFIG["search"]),

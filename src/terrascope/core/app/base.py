@@ -37,6 +37,7 @@ class TerrascopeApp(
         self.province_state = "idle"  # idle | loading | ready | failed; never fetched unless enabled
         self.provinces_visible = False
         self.running = True
+        self.interrupted = False  # stopped by Ctrl+C read as a key (see KEYS["interrupt"])
         self.colors = ColorManager()
         self._colors_reset_at = 0.0
         self.mode = "normal"
