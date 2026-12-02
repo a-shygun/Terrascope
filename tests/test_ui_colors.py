@@ -156,12 +156,12 @@ def test_nearest_xterm_skips_slots_the_app_redefined():
 @pytest.mark.parametrize(
     ("rgb", "expected"),
     [
-        ((0, 0, 0), curses.COLOR_BLACK),
-        ((255, 255, 255), curses.COLOR_WHITE),
-        ((220, 10, 10), curses.COLOR_RED),
-        ((0, 0, 255), curses.COLOR_BLUE),
-        ((0, 200, 210), curses.COLOR_CYAN),
-        ((210, 200, 0), curses.COLOR_YELLOW),
+        ((0, 0, 0), 0),
+        ((255, 255, 255), 7),
+        ((220, 10, 10), 1),
+        ((0, 0, 255), 4),
+        ((0, 200, 210), 6),
+        ((210, 200, 0), 3),
     ],
 )
 def test_rgb_to_nearest_basic(rgb, expected):
@@ -210,7 +210,7 @@ def test_setup_decides_whether_palette_slots_can_be_redefined(monkeypatch, color
 @pytest.mark.parametrize(
     ("pairs", "configured", "limit"),
     [
-        (32767, None, (curses.A_COLOR >> 8) + 1),  # capped by the attribute bits
+        (32767, None, colors_mod.pair_id_limit(curses.A_COLOR)),  # capped by the attribute bits
         (64, None, 64),
         (32767, 10, 11),
         (1, None, 2),  # never below 2
@@ -311,7 +311,7 @@ def test_unsupported_default_background_falls_back_to_black(fake_curses, monkeyp
     fake_curses.init_pair_fails = {-1}
     manager = _manager(fake_curses, monkeypatch, redefine=False)
     assert manager.get_pair("#ff0000") != 0
-    assert fake_curses.pairs[1] == (9, curses.COLOR_BLACK)
+    assert fake_curses.pairs[1] == (colors_mod.xterm_slot_to_curses(9), curses.COLOR_BLACK)
 
 
 def test_a_pair_the_terminal_refuses_is_attribute_zero(fake_curses, monkeypatch):

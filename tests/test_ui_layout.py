@@ -308,7 +308,9 @@ def test_draw_tab_bar_lights_the_active_tab(colors):
         if index == 1:
             assert attrs & curses.A_REVERSE and attrs & curses.A_BOLD
         else:
-            assert attrs & curses.A_DIM and not attrs & curses.A_REVERSE
+            assert not attrs & curses.A_REVERSE
+            if curses.A_DIM:
+                assert attrs & curses.A_DIM
 
 
 def test_draw_tab_bar_without_a_row_draws_nothing(colors):

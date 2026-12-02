@@ -311,6 +311,14 @@ def test_clicking_a_tab_selects_it(make_app, index):
     assert app.active_tab == index
 
 
+def test_release_only_mouse_click_selects_a_tab(make_app):
+    app = make_app(tab="map")
+    tabs_top, tabs_left, _, tabs_width = app.layout(40, 120).tabs
+    _, start, text = tab_slots(TABS, tabs_left, tabs_width)[1]
+    app._mouse_event("release", start + len(text) - 1, tabs_top)
+    assert app.active_tab == TAB_INDEX["time"]
+
+
 @pytest.mark.parametrize("key", ["/", "o"])
 def test_clicking_a_tab_while_a_planes_prompt_is_open_releases_the_keyboard(make_app, key):
     app = make_app(tab="planes")

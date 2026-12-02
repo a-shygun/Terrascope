@@ -258,10 +258,14 @@ class MouseMixin:
         # Button released: end a drag, or treat a drag that never moved as a click.
         if kind == "release":
             drag, self._drag = self._drag, None
-            if drag is not None and not drag[4]:
-                self.world.select_at(drag[2] - inner_left, drag[3] - inner_top)
-                self.info_visible = self.world.selected_layer is not None
-            return
+            if drag is not None:
+                if not drag[4]:
+                    self.world.select_at(drag[2] - inner_left, drag[3] - inner_top)
+                    self.info_visible = self.world.selected_layer is not None
+                return
+            # Some terminals report a short click only as a release. With no
+            # active map drag, let that event reach the clickable UI controls.
+            kind = "press"
         # Pointer moved while the left button is held: pan by the cells moved.
         if self._drag is not None:
             now = time.monotonic()

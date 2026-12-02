@@ -378,6 +378,7 @@ def test_a_missing_user_config_is_a_config_error(tmp_path):
 
 def test_merge_user_config_expands_the_home_directory(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     _write(tmp_path, "ui:\n  tab_gap: 7\n", "terrascope.yaml")
     config.merge_user_config("~/terrascope.yaml")
     assert config.CFG["ui"]["tab_gap"] == 7
@@ -449,6 +450,7 @@ def test_set_path_creates_a_key_only_when_asked():
 
 def test_refresh_derived_uses_the_configured_cache_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     config.CFG["paths"]["cache_dir"] = "~/maps"
     config.refresh_derived()
     assert config.CACHE_DIR == tmp_path / "maps"
@@ -464,6 +466,7 @@ def test_refresh_derived_falls_back_to_xdg_cache_home(tmp_path, monkeypatch):
 def test_refresh_derived_falls_back_to_home_cache_without_xdg(tmp_path, monkeypatch):
     monkeypatch.delenv("XDG_CACHE_HOME", raising=False)
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     config.CFG["paths"]["cache_dir"] = None
     config.refresh_derived()
     assert config.CACHE_DIR == tmp_path / ".cache" / "terrascope"

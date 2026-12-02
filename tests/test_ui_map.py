@@ -269,7 +269,8 @@ def test_draw_slider_places_label_knob_and_caption(colors):
     assert set(track[knob + 1 :]) == {constants.SLIDER_EMPTY}
     assert line[AREA_LEFT + first - len("SPEED") - 1 :].startswith("SPEED ")
     assert line[AREA_LEFT + first + length + 1 :].startswith("x60")
-    assert attrs[AREA_LEFT + first + length - 1] & curses.A_DIM
+    if curses.A_DIM:
+        assert attrs[AREA_LEFT + first + length - 1] & curses.A_DIM
 
 
 def test_disabled_slider_is_dimmed_and_empty(colors):
@@ -280,7 +281,8 @@ def test_disabled_slider_is_dimmed_and_empty(colors):
     assert set(line[AREA_LEFT + first : AREA_LEFT + first + length]) == {constants.SLIDER_EMPTY}
     label_x = AREA_LEFT + first - len("RADAR") - 1
     for x in (label_x, AREA_LEFT + first, AREA_LEFT + first + length + 1):
-        assert attrs[x] & curses.A_DIM
+        if curses.A_DIM:
+            assert attrs[x] & curses.A_DIM
 
 
 def test_slider_marks_the_special_step_and_loaded_steps(colors):
@@ -305,7 +307,8 @@ def test_slider_status_sits_left_of_the_label_and_is_truncated(colors):
     status = line[AREA_LEFT + PAD_X : label_x - 1]
     assert status.startswith("loading radar")
     assert len(status) == label_x - 1 - (AREA_LEFT + PAD_X)
-    assert attrs[AREA_LEFT + PAD_X] & curses.A_DIM
+    if curses.A_DIM:
+        assert attrs[AREA_LEFT + PAD_X] & curses.A_DIM
     assert line[label_x:].startswith("SPEED")
 
 
@@ -420,7 +423,9 @@ def test_marker_glyphs_are_bold_and_selected_markers_reversed(colors):
     char, attrs = _cell(window, 5, 12)
     assert char == "✈" and attrs & curses.A_REVERSE and attrs & curses.A_BOLD
     char, attrs = _cell(window, 5, 14)
-    assert char == "●" and attrs & curses.A_DIM and not attrs & curses.A_BOLD
+    assert char == "●" and not attrs & curses.A_BOLD
+    if curses.A_DIM:
+        assert attrs & curses.A_DIM
     char, attrs = _cell(window, 5, 16)
     assert char == "⣿" and not attrs & curses.A_BOLD  # braille keeps the outline weight
 

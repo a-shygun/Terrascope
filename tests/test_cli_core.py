@@ -231,6 +231,7 @@ def test_user_agent_flag_updates_the_derived_value():
 
 def test_cache_dir_is_expanded_and_becomes_the_cache_dir(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path))
     apply("--cache-dir", "~/maps")
     assert config.CFG["paths"]["cache_dir"] == str(tmp_path / "maps")
     assert config.CACHE_DIR == tmp_path / "maps"
