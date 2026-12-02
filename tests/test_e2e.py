@@ -137,7 +137,10 @@ class Terminal:
         for row, line in enumerate(self.screen.display):
             if text in line:
                 x, y = line.index(text) + 1, row + 1  # reports are 1-based
-                self.send(f"\x1b[<0;{x};{y}M\x1b[<0;{x};{y}m")
+                # Keep the two reports separate so curses backends that decode
+                # mouse input do not collapse them into one ambiguous event.
+                self.send(f"\x1b[<0;{x};{y}M")
+                self.send(f"\x1b[<0;{x};{y}m")
                 return
         raise AssertionError(f"{text!r} is not on screen:\n{self.text()}")
 
