@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "terrascope"
-version = "1.0.0"
+version = "1.1.0"
 description = "A Braille terminal map with live weather, aircraft, and earthquake layers."
 readme = "README.md"
 requires-python = ">=3.10"

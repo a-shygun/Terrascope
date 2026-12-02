@@ -18,11 +18,38 @@ runs.
 Country names and abbreviations, plus airport names and locations, are bundled
 from Natural Earth so they are available offline without a first-run download.
 
-## Status
+## Features
 
-This project is early-stage software. The core map, tabs, keyboard/mouse
-navigation, live layers, and cache handling are implemented, but APIs and visual
-details may still change.
+Terrascope brings several kinds of geographic information into one interactive
+terminal map:
+
+| Tab | What it shows |
+| --- | --- |
+| `MAP` | Countries, state and province boundaries, capital and city labels, and place search. |
+| `TIME` | Day/night shading, local solar and lunar information, a clock, and a searchable IANA time-zone picker. |
+| `WEATHER` | City conditions and forecasts, recent RainViewer radar frames with a time slider and optional animation, and USGS earthquake markers. |
+| `PLANES` | Live OpenSky aircraft, callsign and ICAO search, country filters, flight trails, and airport markers. |
+
+The map supports keyboard and mouse navigation, clickable map labels, selection
+cycling for overlapping markers, adjustable zoom and map bounds, and both
+vertical and horizontal information panels. Place search works on the Map,
+Time, and Weather tabs; selecting a city moves the view there, and on Weather
+also opens its forecast details.
+
+Other recent additions include:
+
+- **Custom tabs and layers:** Python packages can extend the app through entry
+  points, with per-tab home views and clear plugin origins in the CLI lists.
+- **Windows support:** the curses UI works on Windows 10/11, with standalone
+  Windows downloads alongside the Linux and macOS release builds.
+- **Brazilian Portuguese:** the interface, help, map labels, and regional
+  formats can use `pt_BR`, including 24-hour time, metric units, decimal commas,
+  and day/month/year dates.
+- **Offline and cache controls:** map data is cached locally; live data can be
+  disabled with `--offline`, and `--show-paths` and `--clear-cache` help manage
+  the cache.
+- **Cross-platform checks:** CI builds the package and runs the test suite on
+  Linux, macOS, and Windows.
 
 ## Requirements
 
@@ -87,7 +114,7 @@ match your machine from the
 [Releases page](https://github.com/a-shygun/Terrascope/releases):
 
 ```bash
-VERSION=1.0.0
+VERSION=1.1.0
 ARCH=linux_x86_64  # or linux_arm64
 
 # Debian / Ubuntu
@@ -129,7 +156,7 @@ scoop install https://github.com/a-shygun/Terrascope/releases/latest/download/te
 winget install AShygun.Terrascope
 
 # Portable zip: terrascope_<version>_windows_x86_64.zip from the Releases page
-Expand-Archive .\terrascope_1.0.0_windows_x86_64.zip -DestinationPath .\terrascope
+Expand-Archive .\terrascope_1.1.0_windows_x86_64.zip -DestinationPath .\terrascope
 .\terrascope\terrascope.exe --help
 ```
 
@@ -552,7 +579,31 @@ terrascope_LOCALE_DIR=/tmp/pseudo terrascope --lang xx
 
 ## Development Checks
 
-Basic syntax check:
+Create an environment, install the development dependencies, and run the full
+test suite:
+
+```bash
+python -m venv .venv
+# macOS/Linux: source .venv/bin/activate
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+python -m pytest -q
+```
+
+The tests use isolated configuration and cache directories, block accidental
+network access, and provide fake HTTP responses for data-layer tests. The
+pseudo-terminal end-to-end tests run on POSIX systems and are skipped on
+Windows. To run the unit tests without those end-to-end checks:
+
+```bash
+python -m pytest -m "not e2e"
+```
+
+CI also builds and checks the wheel and source distribution, then smoke-tests
+the installed CLI. It covers Python 3.10 and 3.13 on Ubuntu, plus Python 3.13
+on macOS and Windows.
+
+For a quick syntax check without installing the project:
 
 ```bash
 python3 -m compileall -q src/terrascope

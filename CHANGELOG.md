@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 1.1.0 — 2026-12-02
+
+- Add interactive place search on the Map, Time, and Weather tabs; selecting a place recentres the map, and Weather shows its forecast.
 - Add an optional `view: {lat, lon, zoom}` to a tab: the map moves there each time the tab is opened, so a tab can start on its own region (built-in and plugin tabs).
 - Add plugin entry points: installed packages can register layers (`terrascope.layers`) and top-row tabs (`terrascope.tabs`) without editing Terrascope. A broken plugin is skipped with a warning; `--list-layers` and `--list-tabs` show each entry's origin. See "Writing a plugin" in the README.
 - Add translations (gettext) and Brazilian Portuguese (`pt_BR`): the interface, help, map labels, country names (from the downloaded file's `NAME_PT`), tab names and key texts follow the system language (`--lang`, `app.language`).
@@ -11,6 +14,9 @@
 - Fix colours under PDCurses: the colour-pair budget was computed as 1 (every colour reused the first pair, losing the water/land fill), bold coloured text switched palette slots, and dim text was drawn at full brightness.
 - Show the UTC offset instead of Windows' long localised zone name in the clock and the CLOCK panel.
 - Build a standalone `windows_x86_64` zip with each release, with generated Scoop and winget manifests; add Windows to the CI matrix.
+- Fix Homebrew source builds by declaring the `jpeg-turbo` library required by Pillow.
+- Add a broad automated test suite, isolated offline fixtures, pseudo-terminal UI checks, and CI test jobs for Linux, macOS, and Windows.
+- Include `pyte` in the development extra for terminal end-to-end tests.
 
 ## 1.0.0
 
